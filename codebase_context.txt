@@ -1,0 +1,934 @@
+--- .env.example ---
+```
+# GEMINI_API_KEY: Required for Gemini AI API calls.
+# AI Studio automatically injects this at runtime from user secrets.
+# Users configure this via the Secrets panel in the AI Studio UI.
+GEMINI_API_KEY="MY_GEMINI_API_KEY"
+
+# APP_URL: The URL where this applet is hosted.
+# AI Studio automatically injects this at runtime with the Cloud Run service URL.
+# Used for self-referential links, OAuth callbacks, and API endpoints.
+APP_URL="MY_APP_URL"
+
+```
+
+--- index.html ---
+```
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Playfair+Display:ital,wght@1,700;1,900&family=Barlow:wght@300;400&display=swap" rel="stylesheet">
+
+    <!-- SEO Meta Tags -->
+    <title>Dealers Choice Studio | Premium Barbershop in South Lake Union, Seattle</title>
+    <meta name="description" content="Experience the best haircuts and grooming at Dealers Choice Studio, Seattle's premium barbershop in South Lake Union. Expert barbers, waterfront location, and boss-level service." />
+    <meta name="keywords" content="barbershop seattle, south lake union barber, premium haircut seattle, beard trim seattle, dealers choice studio, seattle grooming" />
+    <meta name="author" content="Dealers Choice Studio" />
+    <link rel="canonical" href="https://dealerschoicestudio.com" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://dealerschoicestudio.com" />
+    <meta property="og:title" content="Dealers Choice Studio | Premium Barbershop Seattle" />
+    <meta property="og:description" content="Premium barbershop experience in South Lake Union, Seattle. Waterfront location, expert service." />
+    <meta property="og:image" content="https://images.unsplash.com/photo-1593702295094-272a67d9963c?auto=format&fit=crop&q=80&w=1200&fm=webp" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://dealerschoicestudio.com" />
+    <meta property="twitter:title" content="Dealers Choice Studio | Premium Barbershop Seattle" />
+    <meta property="twitter:description" content="Premium barbershop experience in South Lake Union, Seattle. Waterfront location, expert service." />
+    <meta property="twitter:image" content="https://images.unsplash.com/photo-1593702295094-272a67d9963c?auto=format&fit=crop&q=80&w=1200&fm=webp" />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BarberShop",
+        "name": "Dealers Choice Studio",
+        "image": "https://images.unsplash.com/photo-1593702295094-272a67d9963c?auto=format&fit=crop&q=80&w=1200&fm=webp",
+        "@id": "https://dealerschoicestudio.com",
+        "url": "https://dealerschoicestudio.com",
+        "telephone": "+12068593746",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "2000 Westlake Ave N",
+          "addressLocality": "Seattle",
+          "addressRegion": "WA",
+          "postalCode": "98109",
+          "addressCountry": "US"
+        },
+        "geo": {
+          "@type": "GeoCoordinates",
+          "latitude": 47.637,
+          "longitude": -122.338
+        },
+        "openingHoursSpecification": {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday"
+          ],
+          "opens": "10:00",
+          "closes": "22:00"
+        },
+        "sameAs": [
+          "https://instagram.com/dealerschoicestudio"
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
+
+```
+
+--- metadata.json ---
+```
+{
+  "name": "Dealers Choice Studio | Premium Barbershop Seattle",
+  "description": "Dealers Choice Studio is a premium barbershop in South Lake Union, Seattle. Offering expert haircuts, beard trims, and grooming services in a modern, waterfront location.",
+  "requestFramePermissions": []
+}
+
+```
+
+--- package.json ---
+```
+{
+  "name": "react-example",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port=3000 --host=0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview",
+    "clean": "rm -rf dist",
+    "lint": "tsc --noEmit",
+    "generate-context": "node generate_context.cjs"
+  },
+  "dependencies": {
+    "@google/genai": "^1.29.0",
+    "@tailwindcss/vite": "^4.1.14",
+    "@vitejs/plugin-react": "^5.0.4",
+    "lucide-react": "^0.546.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "vite": "^6.2.0",
+    "express": "^4.21.2",
+    "dotenv": "^17.2.3",
+    "better-sqlite3": "^12.4.1",
+    "motion": "^12.23.24"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "autoprefixer": "^10.4.21",
+    "tailwindcss": "^4.1.14",
+    "tsx": "^4.21.0",
+    "typescript": "~5.8.2",
+    "vite": "^6.2.0",
+    "@types/express": "^4.17.21"
+  }
+}
+
+```
+
+--- src\App.tsx ---
+```
+import React from 'react';
+import { Hero } from './components/Hero';
+import { Services } from './components/Services';
+import { Gallery } from './components/Gallery';
+import { Map } from './components/Map';
+import { FloatingButtons } from './components/FloatingButtons';
+import { Footer } from './components/Footer';
+
+export default function App() {
+  return (
+    <div className="min-h-screen font-sans">
+      <Hero />
+      <Gallery />
+      <Services />
+      <Map />
+      <Footer />
+      <FloatingButtons />
+    </div>
+  );
+}
+
+```
+
+--- src\components\FloatingButtons.tsx ---
+```
+import React from 'react';
+import { MessageCircle, Calendar } from 'lucide-react';
+import { WHATSAPP_URL, BOOKING_URL } from '../constants';
+
+export const FloatingButtons = () => {
+  return (
+    <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-4">
+      <a
+        href={WHATSAPP_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform hover:scale-110 active:scale-95"
+        aria-label="WhatsApp"
+      >
+        <MessageCircle size={28} />
+      </a>
+      <a
+        href={BOOKING_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-black shadow-lg transition-transform hover:scale-110 active:scale-95"
+        aria-label="Book Now"
+      >
+        <Calendar size={28} />
+      </a>
+    </div>
+  );
+};
+
+```
+
+--- src\components\Footer.tsx ---
+```
+import React from 'react';
+import { Instagram, Mail, Phone, MapPin } from 'lucide-react';
+
+export const Footer = () => {
+  return (
+    <footer className="border-t border-white/10 bg-black py-20 px-6">
+      <div className="mx-auto max-w-6xl grid gap-12 sm:grid-cols-2 lg:grid-cols-3">
+        <div>
+          <h3
+            style={{ fontFamily: 'var(--font-display)' }}
+            className="mb-6 text-lg font-bold uppercase tracking-[0.2em] text-white"
+          >
+            Location
+          </h3>
+          <div className="flex items-start gap-3 text-neutral-400">
+            <MapPin className="mt-1 shrink-0" size={18} />
+            <p className="text-sm leading-relaxed">
+              Dealers Choice Studio<br />
+              2000 Westlake Ave N<br />
+              Seattle, WA 98109
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <h3
+            style={{ fontFamily: 'var(--font-display)' }}
+            className="mb-6 text-lg font-bold uppercase tracking-[0.2em] text-white"
+          >
+            Contact
+          </h3>
+          <div className="space-y-4 text-neutral-400">
+            <a href="tel:+12068593746" className="flex items-center gap-3 text-sm hover:text-white transition-colors">
+              <Phone size={18} /> (206) 859-3746
+            </a>
+            <a href="mailto:dealerschoicestudio@gmail.com" className="flex items-center gap-3 text-sm hover:text-white transition-colors">
+              <Mail size={18} /> dealerschoicestudio@gmail.com
+            </a>
+            <a href="https://instagram.com" className="flex items-center gap-3 text-sm hover:text-white transition-colors">
+              <Instagram size={18} /> @dealerschoicestudio
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <h3
+            style={{ fontFamily: 'var(--font-display)' }}
+            className="mb-6 text-lg font-bold uppercase tracking-[0.2em] text-white"
+          >
+            Hours
+          </h3>
+          <div className="space-y-2 text-sm text-neutral-400">
+            <div className="flex justify-between border-b border-white/5 pb-1">
+              <span>Mon - Sun</span>
+              <span>10:00 am - 10:00 pm</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div className="mt-20 border-t border-white/5 pt-10 text-center">
+        <p className="text-[10px] uppercase tracking-[0.3em] text-neutral-600">
+          © {new Date().getFullYear()} Dealers Choice Studio. All Rights Reserved.
+        </p>
+      </div>
+    </footer>
+  );
+};
+
+```
+
+--- src\components\Gallery.tsx ---
+```
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { motion } from 'motion/react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { GALLERY_IMAGES } from '../constants';
+
+export const Gallery = () => {
+  // Array clonado: [última, ...todas, primeira]
+  const images = [
+    GALLERY_IMAGES[GALLERY_IMAGES.length - 1],
+    ...GALLERY_IMAGES,
+    GALLERY_IMAGES[0],
+  ];
+
+  const total = images.length;
+  const [index, setIndex] = useState(1);         // começa na primeira real
+  const [transition, setTransition] = useState(true);
+  const isAnimating = useRef(false);
+
+  // Navega para o próximo ou anterior
+  const go = useCallback((dir: 1 | -1) => {
+    if (isAnimating.current) return;
+    isAnimating.current = true;
+    setTransition(true);
+    setIndex((prev) => prev + dir);
+  }, []);
+
+  // Ao terminar a transição, verifica se está num clone e reposiciona
+  const handleTransitionEnd = useCallback(() => {
+    isAnimating.current = false;
+
+    setIndex((prev) => {
+      // Chegou no clone da primeira (lado direito)
+      if (prev === total - 1) {
+        setTransition(false);
+        return 1;
+      }
+      // Chegou no clone da última (lado esquerdo)
+      if (prev === 0) {
+        setTransition(false);
+        return total - 2;
+      }
+      return prev;
+    });
+  }, [total]);
+
+  // Reativa a transition no próximo frame após reposicionamento silencioso
+  useEffect(() => {
+    if (!transition) {
+      const id = requestAnimationFrame(() => {
+        requestAnimationFrame(() => setTransition(true));
+      });
+      return () => cancelAnimationFrame(id);
+    }
+  }, [transition]);
+
+  // Swipe no mobile
+  const touchStart = useRef<number | null>(null);
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    touchStart.current = e.touches[0].clientX;
+  };
+
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (touchStart.current === null) return;
+    const diff = touchStart.current - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) go(diff > 0 ? 1 : -1);
+    touchStart.current = null;
+  };
+
+  // Índice real para os dots (desconta o clone)
+  const realIndex = index === 0
+    ? GALLERY_IMAGES.length - 1
+    : index === total - 1
+    ? 0
+    : index - 1;
+
+  return (
+    <section className="bg-black py-20 overflow-hidden">
+
+      {/* Título */}
+      <div className="px-6 mb-12">
+        <div className="text-center">
+          <motion.p
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            style={{ fontFamily: 'var(--font-display)' }}
+            className="text-[10px] tracking-[0.3em] uppercase text-neutral-500 mb-3"
+          >
+            Our Work
+          </motion.p>
+          <motion.h2
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            style={{ fontFamily: 'var(--font-display)' }}
+            className="text-4xl sm:text-6xl font-bold uppercase tracking-tight text-white"
+          >
+            The{' '}
+            <span
+              style={{ fontFamily: 'var(--font-accent)' }}
+              className="italic text-gold"
+            >
+              Gallery
+            </span>
+          </motion.h2>
+          <motion.div
+            initial={{ width: 0 }}
+            whileInView={{ width: 64 }}
+            transition={{ delay: 0.3, duration: 0.6 }}
+            viewport={{ once: true }}
+            className="h-px bg-gold mx-auto mt-4"
+          />
+        </div>
+      </div>
+
+      {/* Carrossel */}
+      <div
+        className="relative"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
+        {/* Track */}
+        <div
+          className="flex"
+          style={{
+            transform: `translateX(calc(-${index} * (min(80vw, 560px) + 16px)))`,
+            transition: transition ? 'transform 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94)' : 'none',
+            paddingLeft: 'calc((100vw - min(80vw, 560px)) / 2)',
+          }}
+          onTransitionEnd={handleTransitionEnd}
+        >
+          {images.map((src, i) => {
+            const isActive = i === index;
+            return (
+              <div
+                key={i}
+                className="shrink-0 mr-4"
+                style={{ width: 'min(80vw, 560px)' }}
+              >
+                <div
+                  className="overflow-hidden"
+                  style={{
+                    aspectRatio: '4/3',
+                    filter: isActive ? 'grayscale(0)' : 'grayscale(1)',
+                    opacity: isActive ? 1 : 0.4,
+                    transform: isActive ? 'scale(1)' : 'scale(0.95)',
+                    transition: 'all 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+                  }}
+                >
+                  <img
+                    src={src}
+                    alt={`Dealers Choice Studio — Gallery ${i}`}
+                    className="w-full h-full object-cover"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src =
+                        'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&q=80&w=800&fm=webp';
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Seta esquerda */}
+        <button
+          onClick={() => go(-1)}
+          className="absolute left-4 top-1/2 -translate-y-1/2 z-10
+            flex items-center justify-center
+            w-11 h-11 border border-white/20 bg-black/60
+            text-white hover:border-gold hover:text-gold
+            transition-colors backdrop-blur-sm"
+          aria-label="Anterior"
+        >
+          <ChevronLeft size={20} />
+        </button>
+
+        {/* Seta direita */}
+        <button
+          onClick={() => go(1)}
+          className="absolute right-4 top-1/2 -translate-y-1/2 z-10
+            flex items-center justify-center
+            w-11 h-11 border border-white/20 bg-black/60
+            text-white hover:border-gold hover:text-gold
+            transition-colors backdrop-blur-sm"
+          aria-label="Próxima"
+        >
+          <ChevronRight size={20} />
+        </button>
+      </div>
+
+      {/* Dots de navegação */}
+      <div className="flex justify-center gap-2 mt-8">
+        {GALLERY_IMAGES.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => {
+              if (!isAnimating.current) {
+                setTransition(true);
+                setIndex(i + 1);
+              }
+            }}
+            className="transition-all duration-300"
+            style={{
+              width: i === realIndex ? 24 : 6,
+              height: 6,
+              background: i === realIndex ? '#d4af37' : 'rgba(255,255,255,0.2)',
+            }}
+            aria-label={`Ir para imagem ${i + 1}`}
+          />
+        ))}
+      </div>
+
+    </section>
+  );
+};
+
+```
+
+--- src\components\Hero.tsx ---
+```
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { HERO_IMAGES, BOOKING_URL, LOGO_URL } from '../constants';
+
+export const Hero = () => {
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % HERO_IMAGES.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <section className="relative h-screen w-full overflow-hidden">
+      <AnimatePresence>
+        <motion.div
+          key={currentIndex}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 2 }}
+          className="absolute inset-0"
+        >
+          <div 
+            className="h-full w-full bg-cover bg-center animate-slow-zoom"
+            style={{ backgroundImage: `url(${HERO_IMAGES[currentIndex]})` }}
+          />
+          <div className="absolute inset-0 bg-black/40" />
+        </motion.div>
+      </AnimatePresence>
+
+      <div className="relative z-10 flex h-full flex-col items-center justify-center px-6 text-center">
+        <motion.div
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.5 }}
+          className="mb-8"
+        >
+          <div className="mx-auto mb-6 h-32 w-32 overflow-hidden rounded-full border-2 border-white bg-black shadow-2xl">
+             <img 
+                src={LOGO_URL} 
+                alt="Dealers Choice Studio Logo" 
+                className="h-full w-full object-contain"
+                referrerPolicy="no-referrer"
+                onError={(e) => {
+                  // Fallback if logo image is not found
+                  (e.target as HTMLImageElement).style.display = 'none';
+                  (e.target as HTMLImageElement).parentElement!.innerHTML = `
+                    <div class="flex h-full w-full flex-col items-center justify-center border border-white text-[10px] font-bold leading-tight uppercase tracking-tighter">
+                      <span class="border-b border-white px-1">Dealers</span>
+                      <span class="my-1 text-4xl">D</span>
+                      <span class="border-t border-white px-1">Choice</span>
+                    </div>
+                  `;
+                }}
+             />
+          </div>
+          <h1 className="leading-none">
+            <span
+              style={{ fontFamily: 'var(--font-display)' }}
+              className="block text-5xl sm:text-7xl font-bold uppercase tracking-[0.06em] text-white"
+            >
+              Dealers Choice
+            </span>
+            <span
+              style={{ fontFamily: 'var(--font-accent)' }}
+              className="block text-4xl sm:text-6xl italic font-bold text-gold mt-1"
+            >
+              Studio
+            </span>
+          </h1>
+          <p
+            style={{ fontFamily: 'var(--font-display)' }}
+            className="text-gold text-xs font-normal tracking-[0.28em] uppercase mt-6"
+          >
+            Waterfront Second Location · South Lake Union
+          </p>
+          <a
+            href={BOOKING_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-10 inline-block rounded-none border border-white bg-white px-8 py-4 text-sm font-bold tracking-widest text-black uppercase transition-colors hover:bg-transparent hover:text-white"
+          >
+            Book Now
+          </a>
+        </motion.div>
+        
+        <div className="absolute bottom-10 left-0 w-full animate-bounce text-center">
+          <p className="text-[10px] tracking-widest uppercase opacity-50">Scroll Down</p>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+```
+
+--- src\components\Map.tsx ---
+```
+import React from 'react';
+
+export const Map = () => {
+  // Google Maps Embed URL for South Lake Union area in Seattle
+  // Note: In a real scenario, you'd use the exact address
+  const mapUrl = "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2689.123456789012!2d-122.338!3d47.625!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x5490153700000001%3A0x0000000000000000!2sSouth%20Lake%20Union%2C%20Seattle%2C%20WA!5e0!3m2!1sen!2sus!4v1625000000000!5m2!1sen!2sus";
+
+  return (
+    <section className="bg-black py-20">
+      <div className="container mx-auto px-6">
+        <div className="mb-16 text-center">
+          <p
+            style={{ fontFamily: 'var(--font-display)' }}
+            className="text-xs font-normal tracking-[0.3em] uppercase text-neutral-500 mb-2"
+          >
+            Find Us
+          </p>
+          <h2
+            style={{ fontFamily: 'var(--font-display)' }}
+            className="text-4xl sm:text-6xl font-bold uppercase tracking-tight text-white"
+          >
+            Location
+          </h2>
+          <div className="mx-auto h-px w-16 bg-gold mt-4" />
+          <p
+            style={{ fontFamily: 'var(--font-display)' }}
+            className="mt-6 text-gold uppercase tracking-[0.25em] text-xs"
+          >
+            Waterfront Second Location • South Lake Union
+          </p>
+        </div>
+        
+        <div className="relative h-112.5 w-full overflow-hidden rounded-none border border-white/10 grayscale filter transition-all duration-700 hover:grayscale-0">
+          <iframe
+            src={mapUrl}
+            width="100%"
+            height="100%"
+            style={{ border: 0 }}
+            allowFullScreen={true}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            title="Dealers Choice Studio Location"
+            className="absolute inset-0"
+          ></iframe>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+```
+
+--- src\components\Services.tsx ---
+```
+import React from 'react';
+import { SERVICES, BOOKING_URL } from '../constants';
+import { Clock, DollarSign } from 'lucide-react';
+
+export const Services = () => {
+  return (
+    <section id="services" className="bg-neutral-950 py-20 px-6">
+      <div className="mx-auto max-w-4xl">
+        <div className="mb-16 text-center">
+          <p
+            style={{ fontFamily: 'var(--font-display)' }}
+            className="text-xs font-normal tracking-[0.3em] uppercase text-neutral-500 mb-2"
+          >
+            What We Offer
+          </p>
+          <h2
+            style={{ fontFamily: 'var(--font-display)' }}
+            className="text-4xl sm:text-6xl font-bold uppercase tracking-tight text-white"
+          >
+            Our Services
+          </h2>
+          <div className="mx-auto h-px w-16 bg-gold mt-4" />
+        </div>
+
+        <div className="grid gap-8">
+          {SERVICES.map((service) => (
+            <div 
+              key={service.id}
+              className="group relative border border-white/10 bg-black p-6 transition-all hover:border-gold/50"
+            >
+              <div className="mb-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div>
+                  <h3
+                    style={{ fontFamily: 'var(--font-display)' }}
+                    className="text-xl font-bold uppercase tracking-tight text-white group-hover:text-gold transition-colors"
+                  >
+                    {service.name}
+                  </h3>
+                  <div className="mt-2 flex items-center gap-4 text-xs font-medium text-neutral-400 uppercase tracking-widest">
+                    <span className="flex items-center gap-1">
+                      <Clock size={14} /> {service.duration}
+                    </span>
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <span
+                    style={{ fontFamily: 'var(--font-accent)' }}
+                    className="block text-3xl italic font-bold text-gold leading-none"
+                  >
+                    ${service.price}
+                  </span>
+                  <span className="text-[10px] uppercase tracking-widest text-neutral-500 mt-1 block">
+                    {service.duration}
+                  </span>
+                </div>
+                <a
+                  href={BOOKING_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block border border-white px-6 py-2 text-xs font-bold uppercase tracking-widest transition-all hover:bg-white hover:text-black"
+                >
+                  Book Now
+                </a>
+              </div>
+              <p className="text-sm leading-relaxed text-neutral-400">
+                {service.description}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+```
+
+--- src\constants.ts ---
+```
+export interface Service {
+  id: string;
+  name: string;
+  description: string;
+  price: string;
+  duration: string;
+}
+
+export const SERVICES: Service[] = [
+  {
+    id: 'ultimate',
+    name: 'Dealers Choice Ultimate',
+    description: 'Ahh, the Dealers Choice Ultimate! This is what Dealers Choice is all about, Boss mode UNLOCKED! Personal Consultation, Super blendy precision taper or fade, Beard/mustache shape up, trim up, and or taper. Precision scissor work on top using Rose water. Hot towel treatment. signature steam razor line up, Straight razor all hair, facial, and neck lines. Black Mask. finish hair style using one of our high quality pomades & a mist of aftershave!',
+    price: '100.00',
+    duration: '1 hr'
+  },
+  {
+    id: 'steam-shave',
+    name: 'Signature Royal Steam Shave',
+    description: 'The Steam straight razor shave is as close as it gets! Included in this package is a complete head and beard shave leaving your skin feel like silk! It is our signature shave where we apply our three-step shaving process using a hot towel w/ pre-shave treatment, we let that sit and let it work its magic, combined with the steam, allowing the hair to be loosened up and shave like butter.',
+    price: '50.00',
+    duration: '30 mins'
+  },
+  {
+    id: 'haircut-beard',
+    name: 'Custom Haircut w/ Beard',
+    description: 'This is the package that put us on the map! Personal Consultation, super blendy precision taper or fade, beard/mustache shape up, trim up, and or taper. Precision scissor work on top and hot towel treatment. Signature steam razor line up, straight razor all hair, facial, and neck lines. Enhancements upon request.',
+    price: '80.00',
+    duration: '1 hr'
+  },
+  {
+    id: 'kids',
+    name: 'Kids Custom Haircut',
+    description: 'AGES 0-7, Consultation with guardian, Precision taper or fade, straight razor line up (if possible), custom design (if requested at no extra charge), and to complete the look a hair style up top using one of our high quality pomades, and finished with a mist of aftershave!',
+    price: '45.00',
+    duration: '35 mins'
+  },
+  {
+    id: 'custom',
+    name: 'Custom Haircut',
+    description: 'Personal Consultation, Super blendy precision taper or fade, Precision scissor work on top and hot towel treatment. Shampoo & conditioner, straight razor line up, included Enhancements upon request. Included Nose and Ear waxing available upon request.',
+    price: '70.00',
+    duration: '50 mins'
+  },
+  {
+    id: 'line-up',
+    name: 'Line Up w/ Straight Razor Finish',
+    description: 'Hot Towel, Precision Line Up w/ Straight Razor Finish, and to finish a mist of aftershave!',
+    price: '20.00',
+    duration: '20 mins'
+  },
+  {
+    id: 'classic',
+    name: 'Classic Haircut',
+    description: 'Personal consultation, classic haircut (starts with #2 guard!), shampoo and conditioner, straight razor line up, finished with a hair style using one of our high quality pomades & a mist of aftershave!',
+    price: '55.00',
+    duration: '40 mins'
+  },
+  {
+    id: 'classic-beard',
+    name: 'Classic Haircut w/ Beard',
+    description: 'Personal consultation, classic haircut (starts with #2 guard!), precision scissor work on top, shampoo and conditioner, straight razor line up, cut beard, trim beard, or line up beard.',
+    price: '65.00',
+    duration: '50 mins'
+  }
+];
+
+export const GALLERY_IMAGES = [
+  'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&q=80&w=800&fm=webp',
+  'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&q=80&w=800&fm=webp',
+  'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&q=80&w=800&fm=webp',
+  'https://images.unsplash.com/photo-1599351431247-f5793384798b?auto=format&fit=crop&q=80&w=800&fm=webp',
+  'https://images.unsplash.com/photo-1512690196252-741d2fd3f305?auto=format&fit=crop&q=80&w=800&fm=webp',
+  'https://images.unsplash.com/photo-1622286332618-f2803b186711?auto=format&fit=crop&q=80&w=800&fm=webp',
+];
+
+export const HERO_IMAGES = [
+  'https://images.unsplash.com/photo-1593702295094-272a67d9963c?auto=format&fit=crop&q=80&w=1920&fm=webp',
+  'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&q=80&w=1920&fm=webp',
+  'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&q=80&w=1920&fm=webp',
+];
+
+export const BOOKING_URL = 'https://dealers-choice-barbershop.square.site/';
+export const WHATSAPP_URL = 'https://wa.me/12068593746';
+export const LOGO_URL = 'https://i.ibb.co/qKGZ2ZW/logo.webp'; // Placeholder logo
+
+```
+
+--- src\index.css ---
+```
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Oswald", sans-serif;
+  --font-accent:  "Playfair Display", serif;
+  --font-sans:    "Barlow", sans-serif;
+  --color-gold:      #d4af37;
+  --color-gold-dim:  rgba(212, 175, 55, 0.25);
+}
+
+@layer base {
+  body {
+    @apply bg-black text-white antialiased;
+    font-family: var(--font-sans);
+    font-weight: 300;
+  }
+}
+
+@keyframes slow-zoom {
+  0% { transform: scale(1.05); }
+  100% { transform: scale(1.2); }
+}
+
+.animate-slow-zoom {
+  animation: slow-zoom 12s ease-out forwards;
+}
+
+```
+
+--- src\main.tsx ---
+```
+import {StrictMode} from 'react';
+import {createRoot} from 'react-dom/client';
+import App from './App.tsx';
+import './index.css';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+
+```
+
+--- tsconfig.json ---
+```
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "module": "ESNext",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "allowJs": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": [
+        "./*"
+      ]
+    },
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  }
+}
+
+```
+
+--- vite.config.ts ---
+```
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import path from 'path';
+import {defineConfig, loadEnv} from 'vite';
+
+export default defineConfig(({mode}) => {
+  const env = loadEnv(mode, '.', '');
+  return {
+    plugins: [react(), tailwindcss()],
+    define: {
+      'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
+    },
+    resolve: {
+      alias: {
+        '@': path.resolve(__dirname, '.'),
+      },
+    },
+    server: {
+      // HMR is disabled in AI Studio via DISABLE_HMR env var.
+      // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
+      hmr: process.env.DISABLE_HMR !== 'true',
+    },
+  };
+});
+
+```
+

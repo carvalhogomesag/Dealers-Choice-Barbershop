@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Oswald", sans-serif;
+  --font-accent:  "Playfair Display", serif;
+  --font-sans:    "Barlow", sans-serif;
+  --color-gold:      #d4af37;
+  --color-gold-dim:  rgba(212, 175, 55, 0.25);
+}
+
+@layer base {
+  body {
+    @apply bg-black text-white antialiased;
+    font-family: var(--font-sans);
+    font-weight: 300;
+  }
+}
+
+@keyframes slow-zoom {
+  0% { transform: scale(1.05); }
+  100% { transform: scale(1.2); }
+}
+
+.animate-slow-zoom {
+  animation: slow-zoom 12s ease-out forwards;
+}
